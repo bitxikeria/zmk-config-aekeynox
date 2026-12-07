@@ -1,0 +1,40 @@
+name: Sync upstream
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: release
+          fetch-depth: 0
+
+      # main mirrors upstream: fast-forward only, a diverged main fails the push
+      - run: |
+          git remote add upstream https://github.com/OneDeadKey/zmk-config-aekeynox.git
+          git fetch upstream main
+          git push origin upstream/main:refs/heads/main
+
+      # release = main + the release PRs; a conflict fails the job and is resolved by hand
+      - id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          git merge --no-edit upstream/main
+          git push origin release
+          [ "$before" = "$(git rev-parse HEAD)" ] || echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # pushes made with GITHUB_TOKEN start no workflow: start the release PR update explicitly
+      - if: ${{ steps.merge.outputs.changed }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --ref release -R "${{ github.repository }}"
