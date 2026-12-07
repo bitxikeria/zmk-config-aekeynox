@@ -3,6 +3,8 @@
   "release-type": "simple",
   "include-component-in-tag": false,
   "prerelease": true,
+  "versioning": "prerelease",
+  "prerelease-type": "alpha",
   "bootstrap-sha": "3cadeede766f31bc1e34d7c9d8ee918073cf8478",
   "packages": {
     ".": {}
